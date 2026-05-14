@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SumTube — AI YouTube Summarizer</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f2eb;
+    --cream: #f0ead8;
+    --accent: #ff4d1c;
+    --accent2: #ffb800;
+    --gray: #2a2a2a;
+    --muted: #666;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 3rem;
+    background: rgba(10,10,10,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.4rem;
+    letter-spacing: -0.03em;
+  }
+
+  .logo span { color: var(--accent); }
+
+  nav a {
+    color: var(--white);
+    text-decoration: none;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+  }
+
+  nav a:hover { opacity: 1; }
+
+  .nav-cta {
+    background: var(--accent);
+    color: var(--white) !important;
+    opacity: 1 !important;
+    padding: 0.5rem 1.2rem;
+    border-radius: 2px;
+    font-weight: 400;
+  }
+
+  .nav-links { display: flex; gap: 2rem; align-items: center; }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8rem 3rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 80% 60% at 60% 40%, rgba(255,77,28,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 20% 80%, rgba(255,184,0,0.08) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .hero-tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid rgba(255,77,28,0.4);
+    padding: 0.3rem 0.8rem;
+    border-radius: 2px;
+    margin-bottom: 2rem;
+    width: fit-content;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(3rem, 8vw, 7rem);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    max-width: 14ch;
+    animation: fadeUp 0.6s ease 0.1s both;
+  }
+
+  h1 em {
+    font-style: italic;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    color: var(--accent);
+  }
+
+  .hero-sub {
+    margin-top: 2rem;
+    font-size: 1.1rem;
+    line-height: 1.7;
+    max-width: 44ch;
+    opacity: 0.65;
+    animation: fadeUp 0.6s ease 0.2s both;
+  }
+
+  .hero-actions {
+    margin-top: 2.5rem;
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    animation: fadeUp 0.6s ease 0.3s both;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--white);
+    text-decoration: none;
+    padding: 0.9rem 2rem;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border-radius: 2px;
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: inline-block;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255,77,28,0.35);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--white);
+    text-decoration: none;
+    padding: 0.9rem 2rem;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 2px;
+    transition: border-color 0.2s, background 0.2s;
+    display: inline-block;
+  }
+
+  .btn-secondary:hover {
+    border-color: rgba(255,255,255,0.6);
+    background: rgba(255,255,255,0.04);
+  }
+
+  /* TICKER */
+  .ticker {
+    border-top: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    padding: 0.8rem 0;
+    overflow: hidden;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .ticker-inner {
+    display: flex;
+    gap: 3rem;
+    animation: ticker 20s linear infinite;
+    white-space: nowrap;
+  }
+
+  .ticker-item {
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.4;
+    flex-shrink: 0;
+  }
+
+  .ticker-dot {
+    color: var(--accent);
+    margin-right: 3rem;
+  }
+
+  @keyframes ticker {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* HOW IT WORKS */
+  .section {
+    padding: 7rem 3rem;
+  }
+
+  .section-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    max-width: 18ch;
+    margin-bottom: 4rem;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .step {
+    background: var(--black);
+    padding: 2.5rem;
+    position: relative;
+    transition: background 0.3s;
+  }
+
+  .step:hover { background: rgba(255,255,255,0.03); }
+
+  .step-num {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 3.5rem;
+    color: rgba(255,255,255,0.06);
+    line-height: 1;
+    margin-bottom: 1.5rem;
+    letter-spacing: -0.04em;
+  }
+
+  .step-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 0.8rem;
+    letter-spacing: -0.02em;
+  }
+
+  .step-desc {
+    font-size: 0.9rem;
+    line-height: 1.7;
+    opacity: 0.55;
+  }
+
+  .step-icon {
+    position: absolute;
+    top: 2.5rem;
+    right: 2.5rem;
+    font-size: 1.4rem;
+    opacity: 0.3;
+  }
+
+  /* OUTPUT DEMO */
+  .demo-section {
+    padding: 7rem 3rem;
+    background: rgba(255,255,255,0.02);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .demo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-top: 3rem;
+  }
+
+  .demo-card {
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .demo-card-header {
+    background: rgba(255,255,255,0.04);
+    padding: 0.8rem 1.2rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.5;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .demo-card-header::before {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0.7;
+  }
+
+  .demo-card-body {
+    padding: 1.5rem;
+    font-size: 0.88rem;
+    line-height: 1.75;
+    opacity: 0.7;
+  }
+
+  .demo-card-body strong {
+    color: var(--accent2);
+    font-weight: 400;
+  }
+
+  /* PRICING */
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+
+  .price-card {
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 2.5rem;
+    border-radius: 4px;
+    position: relative;
+    transition: border-color 0.3s;
+  }
+
+  .price-card:hover { border-color: rgba(255,255,255,0.2); }
+
+  .price-card.featured {
+    border-color: var(--accent);
+    background: rgba(255,77,28,0.04);
+  }
+
+  .price-card.featured::before {
+    content: 'Most Popular';
+    position: absolute;
+    top: -1px; right: 1.5rem;
+    background: var(--accent);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.6rem;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+  }
+
+  .price-amount {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2.8rem;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    margin-bottom: 0.3rem;
+  }
+
+  .price-amount sup {
+    font-size: 1.2rem;
+    vertical-align: super;
+    font-weight: 400;
+  }
+
+  .price-unit {
+    font-size: 0.8rem;
+    opacity: 0.45;
+    margin-bottom: 1.5rem;
+    letter-spacing: 0.05em;
+  }
+
+  .price-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+  }
+
+  .price-desc {
+    font-size: 0.85rem;
+    opacity: 0.5;
+    line-height: 1.6;
+    margin-bottom: 2rem;
+  }
+
+  .price-features {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .price-features li {
+    font-size: 0.85rem;
+    opacity: 0.65;
+    padding-left: 1.2rem;
+    position: relative;
+  }
+
+  .price-features li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    opacity: 0.7;
+  }
+
+  /* STATS */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.06);
+    margin-top: 5rem;
+  }
+
+  .stat {
+    background: var(--black);
+    padding: 2rem;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2.5rem;
+    letter-spacing: -0.04em;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 0.4rem;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    opacity: 0.45;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* CTA SECTION */
+  .cta-section {
+    padding: 7rem 3rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cta-section::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 80% at 50% 50%, rgba(255,77,28,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .cta-section h2 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(2.5rem, 5vw, 5rem);
+    letter-spacing: -0.04em;
+    line-height: 1;
+    margin-bottom: 1.5rem;
+  }
+
+  .cta-section p {
+    opacity: 0.55;
+    max-width: 40ch;
+    margin: 0 auto 2.5rem;
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding: 2rem 3rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    opacity: 0.4;
+    font-size: 0.8rem;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links a:not(.nav-cta) { display: none; }
+    .hero { padding: 7rem 1.5rem 3rem; }
+    .section, .demo-section, .cta-section { padding: 4rem 1.5rem; }
+    .demo-grid { grid-template-columns: 1fr; }
+    footer { flex-direction: column; gap: 0.5rem; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Sum<span>Tube</span></div>
+  <div class="nav-links">
+    <a href="#how">How it works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="https://apify.com/quotient_variablebarrier/youtube-summary-actor" target="_blank" class="nav-cta">Try it free →</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-tag">Powered by Claude AI</div>
+  <h1>Stop watching.<br>Start <em>knowing.</em></h1>
+  <p class="hero-sub">Paste any YouTube URL and get a clean, accurate AI summary in seconds. Built for researchers, creators, and anyone who values their time.</p>
+  <div class="hero-actions">
+    <a href="https://apify.com/quotient_variablebarrier/youtube-summary-actor" target="_blank" class="btn-primary">Try it now — free</a>
+    <a href="#how" class="btn-secondary">See how it works</a>
+  </div>
+</section>
+
+<div class="ticker">
+  <div class="ticker-inner">
+    <span class="ticker-item">YouTube Summarizer <span class="ticker-dot">✦</span></span>
+    <span class="ticker-item">AI Powered <span class="ticker-dot">✦</span></span>
+    <span class="ticker-item">100+ Languages <span class="ticker-dot">✦</span></span>
+    <span class="ticker-item">Short · Medium · Long summaries <span class="ticker-dot">✦</span></span>
+    <span class="ticker-item">Clean JSON output <span class="ticker-dot">✦</span></span>
+    <span class="ticker-item">No API key needed <span class="ticker-dot">✦</span></span>
+    <span class="ticker-item">YouTube Summarizer <span class="ticker-dot">✦</span></span>
+    <span class="ticker-item">AI Powered <span class="ticker-dot">✦</span></span>
+    <span class="ticker-item">100+ Languages <span class="ticker-dot">✦</span></span>
+    <span class="ticker-item">Short · Medium · Long summaries <span class="ticker-dot">✦</span></span>
+    <span class="ticker-item">Clean JSON output <span class="ticker-dot">✦</span></span>
+    <span class="ticker-item">No API key needed <span class="ticker-dot">✦</span></span>
+  </div>
+</div>
+
+<section class="section" id="how">
+  <div class="section-label">How it works</div>
+  <h2 class="section-title">Three steps. Zero friction.</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">01</div>
+      <span class="step-icon">🔗</span>
+      <div class="step-title">Paste your URL</div>
+      <div class="step-desc">Drop in any YouTube link. Works with any public video that has captions or auto-generated subtitles.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <span class="step-icon">⚡</span>
+      <div class="step-title">Pick your length</div>
+      <div class="step-desc">Choose short (bullet points), medium (paragraphs), or long (full breakdown). You're in control.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <span class="step-icon">✦</span>
+      <div class="step-title">Get your summary</div>
+      <div class="step-desc">Claude AI reads the full transcript and returns a clean, accurate summary in seconds. No fluff.</div>
+    </div>
+  </div>
+</section>
+
+<section class="demo-section">
+  <div class="section-label">Example output</div>
+  <h2 class="section-title">What you actually get</h2>
+  <div class="demo-grid">
+    <div class="demo-card">
+      <div class="demo-card-header">Input</div>
+      <div class="demo-card-body">
+        <strong>youtubeUrl:</strong> youtube.com/watch?v=...<br><br>
+        <strong>summaryLength:</strong> short
+      </div>
+    </div>
+    <div class="demo-card">
+      <div class="demo-card-header">Output — AI Summary</div>
+      <div class="demo-card-body">
+        • Main theme: A declaration of unwavering romantic commitment<br><br>
+        • Core promise: Never give up, let down, or desert their partner<br><br>
+        • Overall message: Complete devotion and emotional honesty<br><br>
+        <strong>processedAt:</strong> 2026-05-14T15:12:42Z
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat">
+      <div class="stat-num">99.9%</div>
+      <div class="stat-label">Success rate</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">&lt;10s</div>
+      <div class="stat-label">Avg. run time</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">100+</div>
+      <div class="stat-label">Languages</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">3</div>
+      <div class="stat-label">Summary lengths</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="pricing">
+  <div class="section-label">Pricing</div>
+  <h2 class="section-title">Pay only for what you use.</h2>
+  <div class="pricing-grid">
+    <div class="price-card">
+      <div class="price-title">Single run</div>
+      <div class="price-amount"><sup>$</sup>0.07</div>
+      <div class="price-unit">per summary</div>
+      <div class="price-desc">Perfect for occasional use. No subscription needed.</div>
+      <ul class="price-features">
+        <li>Any YouTube URL</li>
+        <li>Short, medium, or long</li>
+        <li>Clean JSON output</li>
+      </ul>
+    </div>
+    <div class="price-card featured">
+      <div class="price-title">Bulk — 100 runs</div>
+      <div class="price-amount"><sup>$</sup>2</div>
+      <div class="price-unit">~ $0.02 per summary</div>
+      <div class="price-desc">For researchers, agencies, and content teams processing multiple videos.</div>
+      <ul class="price-features">
+        <li>Everything in Single</li>
+        <li>Better per-unit rate</li>
+        <li>API access included</li>
+        <li>Batch processing</li>
+      </ul>
+    </div>
+    <div class="price-card">
+      <div class="price-title">API access</div>
+      <div class="price-amount"><sup>$</sup>0.02</div>
+      <div class="price-unit">per result via Apify API</div>
+      <div class="price-desc">Integrate directly into your app or workflow via the Apify API.</div>
+      <ul class="price-features">
+        <li>REST API endpoint</li>
+        <li>Webhook support</li>
+        <li>JSON / CSV export</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <h2>Ready to save<br>hours of watching?</h2>
+  <p>Join researchers, creators, and marketers who use SumTube to cut through hours of video content instantly.</p>
+  <a href="https://apify.com/quotient_variablebarrier/youtube-summary-actor" target="_blank" class="btn-primary">Try SumTube free →</a>
+</section>
+
+<footer>
+  <div>© 2026 SumTube — Built on Apify</div>
+  <div>Powered by Claude AI</div>
+</footer>
+
+</body>
+</html>
